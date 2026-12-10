@@ -9,5 +9,18 @@ export async function POST(req:NextRequest){
     const ids=[...new Set(input.items.map(x=>x.gameId))];
     const games=await prisma.game.findMany({where:{id:{in:ids},isPublished:true}});
     if(games.length!==ids.length)return NextResponse.json({error:"One or more games are unavailable"}, {status:400});
-    const subtotal = input.items.reduce((sum: number, item: (typeof input.items)[number]) => sum + (games.find((g) => g.id === item.gameId)!.pricePaisa * item.quantity), 0);
+    let subtotal = 0;
+
+for (const item of input.items) {
+  const game = games.find((g) => g.id === item.gameId);
+
+  if (!game) {
+    return NextResponse.json(
+      { error: "Game not found" },
+      { status: 400 }
+    );
+  }
+
+  subtotal += game.pricePaisa * item.quantity;
+}
 );
