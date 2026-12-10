@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum OrderStatus { PENDING PAID FULFILLED CANCELLED REFUNDED }
+enum PaymentStatus { INITIATED PAID FAILED CANCELLED }
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  name String?
+  passwordHash String?
+  role String @default("CUSTOMER")
+  createdAt DateTime @default(now())
+  orders Order[]
+}
+model Game {
+  id String @id @default(cuid())
+  slug String @unique
+  title String
+  description String @db.Text
+  platform String @default("PC")
+  category String
+  pricePaisa Int
+  compareAtPaisa Int?
+  currency String @default("BDT")
+  imageUrl String?
+  isPublished Boolean @default(false)
+  createdAt DateTime @default(now())
+  keys GameKey[]
+  orderItems OrderItem[]
+}
+model GameKey {
+  id String @id @default(cuid())
+  gameId String
+  encryptedKey String
+  status String @default("AVAILABLE")
+  orderItemId String? @unique
+  createdAt DateTime @default(now())
+  game Game @relation(fields:[gameId], references:[id])
+  orderItem OrderItem? @relation(fields:[orderItemId], references:[id])
+  @@index([gameId,status])
+}
+model Order {
+  id String @id @default(cuid())
+  userId String
+  status OrderStatus @default(PENDING)
+  subtotalPaisa Int
+  currency String @default("BDT")
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId], references:[id])
+  items OrderItem[]
+  payment Payment?
+}
+model OrderItem {
+  id String @id @default(cuid())
+  orderId String
+  gameId String
+  quantity Int @default(1)
+  unitPricePaisa Int
+  order Order @relation(fields:[orderId], references:[id])
+  game Game @relation(fields:[gameId], references:[id])
+  key GameKey?
+}
+model Payment {
+  id String @id @default(cuid())
+  orderId String @unique
+  provider String
+  providerTransactionId String? @unique
+  status PaymentStatus @default(INITIATED)
+  amountPaisa Int
+  currency String @default("BDT")
+  rawStatus String?
+  createdAt DateTime @default(now())
+  order Order @relation(fields:[orderId], references:[id])
+}
+model WebhookEvent {
+  id String @id @default(cuid())
+  provider String
+  eventId String @unique
+  processedAt DateTime @default(now())
+}

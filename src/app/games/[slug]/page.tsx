@@ -1,0 +1,4 @@
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { taka } from "@/lib/money";
+export default async function GamePage({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const g=await prisma.game.findUnique({where:{slug,isPublished:true}});if(!g)notFound();return <main className="wrap" style={{padding:"70px 24px"}}><div className="kicker">VOID GAMES / GAME DETAILS</div><h1 style={{fontSize:64,letterSpacing:"-.08em"}}>{g.title}</h1><p className="muted">{g.category} · {g.platform}</p><p style={{maxWidth:650,lineHeight:1.8}}>{g.description}</p><h2 style={{color:"var(--acid)"}}>৳{taka(g.pricePaisa)}</h2><p className="muted">Checkout API and customer account flow are scaffolded; connect your production auth and payment credentials before accepting live orders.</p><a className="btn" href="/">Back to store</a></main>}
